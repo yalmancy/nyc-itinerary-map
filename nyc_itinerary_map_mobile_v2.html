@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NYC Itinerary Map – Mobile</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111827; --ink:#e5e7eb; --muted:#9aa4b2; --accent:#22d3ee;
+    --chip:#1f2937; --chip-b:#374151; --chip-t:#d1d5db;
+  }
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;}
+  .title{font-weight:700; letter-spacing:.2px; padding:14px 16px 8px 16px; background:linear-gradient(180deg,#0f172a,#0b1220); position:sticky; top:0; z-index:10}
+  .sub{color:var(--muted); font-size:13px; padding:0 16px 10px 16px; background:#0b1220;}
+  #map{height:75vh; width:100vw}
+  .panel{ padding:10px 12px; }
+  .chips{display:flex; gap:8px; overflow:auto; padding:8px 12px; -webkit-overflow-scrolling:touch}
+  .chip{background:var(--chip); border:1px solid var(--chip-b); color:var(--chip-t); border-radius:999px; padding:6px 10px; font-size:12px; white-space:nowrap}
+  .legend{display:flex; gap:12px; flex-wrap:wrap; padding:0 12px; color:var(--muted); font-size:12px}
+  .legend span{display:flex; align-items:center; gap:6px}
+  .dot{width:10px;height:10px;border-radius:999px;display:inline-block}
+  .btns{padding:8px 12px; display:flex; gap:8px; flex-wrap:wrap}
+  .btn{background:#0ea5e9; color:#001018; border:0; padding:8px 12px; border-radius:10px; font-weight:700; font-size:13px}
+  .btn.secondary{background:#334155; color:#e5e7eb}
+</style>
+</head>
+<body>
+  <div class="title">🗽 NYC Itinerary Map • SoHo → Top of the Rock → 🎭 Hamilton (7:00 PM)</div>
+  <div class="sub">If the map looks blank, ensure you have internet and try opening in Safari/Chrome directly.</div>
+  <div id="map"></div>
+
+  <div class="panel">
+    <div class="chips">
+      <div class="chip" data-group="core">Core Route</div>
+      <div class="chip" data-group="food">Food</div>
+      <div class="chip" data-group="shops">Shops</div>
+      <div class="chip" data-group="extras">After-Show</div>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:#22d3ee"></span> Core</span>
+      <span><span class="dot" style="background:#f59e0b"></span> Food</span>
+      <span><span class="dot" style="background:#34d399"></span> Shops</span>
+      <span><span class="dot" style="background:#ef4444"></span> Extras</span>
+    </div>
+    <div class="btns">
+      <button class="btn" id="fitBtn">Fit Route</button>
+      <button class="btn secondary" id="resetBtn">Reset View</button>
+    </div>
+  </div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map', { zoomControl: true }).setView([40.7489, -73.9837], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+const iconCircle = (color='#22d3ee') => L.divIcon({ html:`<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #001018;box-shadow:0 0 0 2px rgba(0,0,0,.25)"></div>`, className:'', iconSize:[14,14], iconAnchor:[7,7] });
+
+const groups = {
+  core: L.layerGroup().addTo(map),
+  food: L.layerGroup().addTo(map),
+  shops: L.layerGroup().addTo(map),
+  extras: L.layerGroup().addTo(map),
+};
+
+const corePoints = [
+  {name:"Times Square (Park)", emoji:"🚗", lat:40.7580, lng:-73.9855, color:"#22d3ee", info:"Start/parking hub around W 46th St."},
+  {name:"John’s of Bleecker St", emoji:"🍕", lat:40.7315, lng:-74.0031, color:"#22d3ee", info:"278 Bleecker St – coal-fired pies (no slices)."},
+  {name:"SoHo (Prince & Broadway)", emoji:"🛍️", lat:40.7240, lng:-74.0000, color:"#22d3ee", info:"Heart of SoHo for strolling & shops."},
+  {name:"Rockefeller Center / Top of the Rock", emoji:"🌆", lat:40.7587, lng:-73.9787, color:"#22d3ee", info:"30 Rockefeller Plaza – timed entry."},
+  {name:"Richard Rodgers Theatre (Hamilton)", emoji:"🎭", lat:40.7590, lng:-73.9864, color:"#22d3ee", info:"226 W 46th St – arrive ~6:30 PM."},
+];
+const foodPoints = [
+  {name:"Bill’s Bar & Burger", emoji:"🍔", lat:40.7599, lng:-73.9818, color:"#f59e0b", info:"16 W 51st St – casual burgers & lighter bites."},
+  {name:"Junior’s – Times Square", emoji:"🍰", lat:40.7587, lng:-73.9851, color:"#f59e0b", info:"1515 Broadway – cheesecake & deli plates."},
+  {name:"Toasties (W 49th St)", emoji:"🥪", lat:40.7606, lng:-73.9832, color:"#f59e0b", info:"148 W 49th St – sandwiches & soups."},
+];
+const shopPoints = [
+  {name:"Prada SoHo (575 Broadway)", emoji:"👜", lat:40.7246, lng:-73.9996, color:"#34d399", info:"Flagship in a landmark building."},
+  {name:"MoMA Design Store (SoHo)", emoji:"🧩", lat:40.7249, lng:-73.9986, color:"#34d399", info:"81 Spring St – design objects & gifts."},
+  {name:"Artists & Fleas (SoHo)", emoji:"🧶", lat:40.7247, lng:-73.9989, color:"#34d399", info:"Indie designers & jewelry."},
+  {name:"Greene & Wooster St boutiques", emoji:"👗", lat:40.7239, lng:-74.0018, color:"#34d399", info:"Cobblestones, galleries & boutiques."},
+  {name:"Supreme (Lafayette St)", emoji:"🧢", lat:40.7245, lng:-73.9999, color:"#34d399", info:"Streetwear culture stop."}
+];
+const extrasPoints = [
+  {name:"Bar Centrale (after-show)", emoji:"🍸", lat:40.7593, lng:-73.9862, color:"#ef4444", info:"Hidden speakeasy vibe – W 46th St."},
+  {name:"Junior’s (dessert)", emoji:"🍰", lat:40.7587, lng:-73.9851, color:"#ef4444", info:"Cheesecake if you skipped before."},
+  {name:"Bryant Park", emoji:"🌳", lat:40.7536, lng:-73.9832, color:"#ef4444", info:"Lovely night stroll – W 42nd & 6th Ave."}
+];
+
+function addMarkers(arr, layer) {
+  arr.forEach(p => {
+    L.marker([p.lat, p.lng], { icon: iconCircle(p.color) })
+      .bindPopup(`<b>${p.emoji} ${p.name}</b><br><span style="color:#6b7280">${p.info}</span>`)
+      .addTo(layer);
+  });
+}
+addMarkers(corePoints, groups.core);
+addMarkers(foodPoints, groups.food);
+addMarkers(shopPoints, groups.shops);
+addMarkers(extrasPoints, groups.extras);
+
+const coreLine = L.polyline(corePoints.map(p => [p.lat, p.lng]), { color:'#22d3ee', weight:4, opacity:0.9 }).addTo(groups.core);
+
+const fitToRoute = () => {
+  const all = corePoints.concat(foodPoints).concat(shopPoints).concat(extrasPoints);
+  const latlngs = all.map(p => [p.lat, p.lng]);
+  map.fitBounds(L.latLngBounds(latlngs), { padding:[30,30] });
+};
+fitToRoute();
+
+document.getElementById('fitBtn').addEventListener('click', fitToRoute);
+document.getElementById('resetBtn').addEventListener('click', () => map.setView([40.7489,-73.9837], 13));
+</script>
+</body>
+</html>
